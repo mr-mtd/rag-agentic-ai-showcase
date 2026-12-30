@@ -43,7 +43,8 @@ export default function ArchitectureDiagram() {
         <desc id="arch-desc">
           The React frontend calls the hybrid RAG service, which queries the Qdrant vector database and
           OpenAI, and the MCP orchestrator, which calls OpenAI and the MCP server. The MCP server reads
-          PostgreSQL. The orchestrator, MCP server and database are inside a private AWS network.
+          Amazon DynamoDB. The orchestrator and MCP server are inside a private AWS network; DynamoDB is a
+          managed AWS service outside it, read with an IAM role.
         </desc>
         <defs>
           {['plain', 'rag', 'mcp'].map((t) => (
@@ -64,8 +65,8 @@ export default function ArchitectureDiagram() {
 
         {/* Private network around the agentic stack */}
         <g className="arch-zone">
-          <rect x="284" y="338" width="746" height="168" rx="16" />
-          <text x="1016" y="360" textAnchor="end" className="arch-zone-label">
+          <rect x="284" y="338" width="542" height="168" rx="16" />
+          <text x="812" y="498" textAnchor="end" className="arch-zone-label">
             AWS us-east-2 · private network, no public ports
           </text>
         </g>
@@ -79,7 +80,7 @@ export default function ArchitectureDiagram() {
 
         <Node x={300} y={376} w={200} h={110} tone="mcp" title="MCP orchestrator" lines={['Spring Boot 4.2 · Spring AI 2.1', 'EC2, CloudFront', 'VPC origin']} />
         <Node x={620} y={382} w={190} h={98} tone="mcp" title="Transport MCP server" lines={['Spring AI MCP server', '3 tools · Streamable HTTP']} />
-        <Node x={860} y={382} w={160} h={98} tone="mcp" title="PostgreSQL 18" lines={['Amazon RDS', 'read-only user']} />
+        <Node x={880} y={382} w={150} h={98} tone="mcp" title="DynamoDB" lines={['AWS managed', 'read-only IAM role']} />
 
         <Edge tone="rag" d="M110,200 L110,90 L298,90" label="POST /api/ask" lx={122} ly={82} anchor="start" />
         <Edge tone="mcp" d="M110,312 L110,430 L298,430" label="POST /api/v1/chat" lx={122} ly={422} anchor="start" />
@@ -89,7 +90,7 @@ export default function ArchitectureDiagram() {
 
         <Edge tone="mcp" d="M500,400 C560,400 560,272 618,272" label="tools + history" lx={552} ly={326} anchor="end" />
         <Edge tone="mcp" d="M500,446 L618,446" label="MCP tools/call" lx={559} ly={438} />
-        <Edge tone="mcp" d="M810,431 L858,431" label="SQL" lx={834} ly={423} />
+        <Edge tone="mcp" d="M810,431 L878,431" label="reads" lx={850} ly={423} />
       </svg>
     </div>
   )
