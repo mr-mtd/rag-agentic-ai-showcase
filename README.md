@@ -13,7 +13,7 @@
 ![OpenAI](https://img.shields.io/badge/LLM-OpenAI-412991?logo=openai&logoColor=white)
 ![MCP](https://img.shields.io/badge/agentic-MCP%20tools-000000)
 ![Qdrant](https://img.shields.io/badge/Qdrant-hybrid%20search%20%2B%20RRF-DC244C)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-RDS-4169E1?logo=postgresql&logoColor=white)
+![Amazon DynamoDB](https://img.shields.io/badge/AWS-DynamoDB-4053D6?logo=amazondynamodb&logoColor=white)
 ![CloudFront](https://img.shields.io/badge/CloudFront-S3%20%2B%20HTTPS-8C4FFF?logo=amazonwebservices&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 ![OIDC](https://img.shields.io/badge/AWS%20auth-OIDC%2C%20no%20stored%20keys-232F3E)
@@ -26,7 +26,7 @@ One React app in front of two independent AI backends:
 | Tab | Backend | What it shows |
 | --- | --- | --- |
 | **Knowledge Assistant** | [springboot_hybrid_RAG](https://github.com/mr-mtd/springboot_hybrid_RAG) | Retrieval-augmented generation over 1,000 Kafka Q&As: hybrid BM25 + dense search in Qdrant, fused with Reciprocal Rank Fusion, answered by OpenAI with cited sources. |
-| **Transportation Assistant** | [springboot_mcp_orchestrator](https://github.com/mr-mtd/springboot_mcp_orchestrator) → [springboot_MCP_server](https://github.com/mr-mtd/springboot_MCP_server) | Agentic AI: a multi-turn chat where an OpenAI model calls tools it discovers on a Model Context Protocol server (load status, carrier details, delayed shipments over PostgreSQL). Every answer has a collapsible panel with the real tool calls, arguments, outcomes, durations, model and token usage. |
+| **Transportation Assistant** | [springboot_mcp_orchestrator](https://github.com/mr-mtd/springboot_mcp_orchestrator) → [springboot_MCP_server](https://github.com/mr-mtd/springboot_MCP_server) | Agentic AI: a multi-turn chat where an OpenAI model calls tools it discovers on a Model Context Protocol server (load status, carrier details, delayed shipments over DynamoDB). Every answer has a collapsible panel with the real tool calls, arguments, outcomes, durations, model and token usage. |
 | **Architecture** | none | Diagram, key concepts, technology stack, AWS deployment and links to all four repositories. |
 
 ![Transportation Assistant](docs/screenshots/transportation.png)
@@ -54,15 +54,17 @@ flowchart LR
     subgraph vpc["AWS us-east-2 · private, no public ports"]
         orch["MCP orchestrator<br/>Spring Boot · Spring AI"]
         mcp["Transport MCP server<br/>3 tools"]
-        pg[("RDS PostgreSQL")]
     end
+    ddb[("DynamoDB<br/>us-east-2")]
     cf2 -- "VPC origin" --> orch
     orch --> openai
-    orch -- "MCP tools/list, tools/call" --> mcp --> pg
+    orch -- "MCP tools/list, tools/call" --> mcp
+    mcp -- "read-only IAM role" --> ddb
 ```
 
 - **Knowledge Assistant** calls `/api/ask` on its own origin. The site's CloudFront distribution forwards `/api/*` to the RAG service on Lightsail.
-- **Transportation Assistant** calls `https://d23pzgqslfrw1a.cloudfront.net/api/v1/chat`, the orchestrator's own distribution, which reaches the EC2 instance through a CloudFront VPC origin. The orchestrator's CORS allowlist includes this site's origin. The MCP server and database have no public endpoint, and the browser never learns their addresses.
+- **Transportation Assistant** calls `https://d23pzgqslfrw1a.cloudfront.net/api/v1/chat`, the orchestrator's own distribution, which reaches the EC2 instance through a CloudFront VPC origin. The orchestrator's CORS allowlist includes this site's origin. The MCP server has no public endpoint and reads DynamoDB with a read-only IAM role; the browser never talks to either.
+- **Why DynamoDB?** It was a cost-saving decision. The freight data originally lived in PostgreSQL on RDS, which cost roughly $25 a month without a benefit to match at showcase scale; the DynamoDB tables fit the always-free tier. I would not normally use a non-relational database for this type of architecture. For a production system like this, I would use a relational database.
 - **No secrets in the frontend.** OpenAI keys live on the backends; every `VITE_*` value is a public URL or a number.
 
 ## Run it

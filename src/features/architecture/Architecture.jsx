@@ -19,7 +19,7 @@ const REPOS = [
   {
     name: 'springboot_MCP_server',
     url: 'https://github.com/mr-mtd/springboot_MCP_server',
-    text: 'Transport MCP server: three read-only tools over a PostgreSQL freight database.',
+    text: 'Transport MCP server: three read-only tools over a DynamoDB freight database.',
   },
 ]
 
@@ -71,8 +71,8 @@ const STACK = [
   ['Frontend', 'React 19, Vite 8, react-markdown + remark-gfm, Vitest, React Testing Library'],
   ['RAG service', 'Java 21, Spring Boot 3.4, Qdrant Cloud (dense all-MiniLM-L6-v2 + BM25, RRF), OpenAI Chat Completions'],
   ['Orchestrator', 'Java 21, Spring Boot 4.2, Spring AI 2.1 (OpenAI chat model, MCP client, session memory), Micrometer, OpenAPI'],
-  ['MCP server', 'Java 21, Spring Boot 4.2, Spring AI MCP server (Streamable HTTP), JdbcClient, Flyway'],
-  ['Data', 'Qdrant Cloud collection of Kafka Q&A; Amazon RDS PostgreSQL 18 with carriers, loads and tracking events'],
+  ['MCP server', 'Java 21, Spring Boot 4.2, Spring AI MCP server (Streamable HTTP), AWS SDK for Java (DynamoDB)'],
+  ['Data', 'Qdrant Cloud collection of Kafka Q&A; Amazon DynamoDB tables for carriers, loads and tracking events, defined in CloudFormation'],
   ['CI/CD', 'GitHub Actions with AWS OIDC (no stored AWS keys), Docker images on GHCR, SSM Run Command deploys'],
 ]
 
@@ -85,8 +85,9 @@ const AWS = [
   <>
     <strong>Agentic stack:</strong> the orchestrator and MCP server run as Docker containers on one EC2
     instance with no public inbound ports. A second CloudFront distribution reaches the orchestrator
-    through a <strong>VPC origin</strong>; the MCP server and RDS database are only reachable inside the
-    private network.
+    through a <strong>VPC origin</strong>; the MCP server is only reachable inside the private
+    network. It reads <strong>DynamoDB</strong> with the instance's IAM role, which is limited to read-only
+    access to three tables, so there is no database password.
   </>,
   <>
     <strong>Secrets:</strong> the OpenAI keys live on the backends (SSM Parameter Store for the
@@ -134,6 +135,21 @@ export default function Architecture() {
             </div>
           ))}
         </dl>
+      </section>
+
+      <section className="card concept">
+        <h3>Design note: why DynamoDB?</h3>
+        <p>
+          <strong>This was a cost-saving decision.</strong> The freight data originally lived in PostgreSQL on
+          Amazon RDS, which cost roughly $25 a month without a benefit to match at showcase scale. The
+          DynamoDB tables are sized to fit the always-free tier.
+        </p>
+        <p>
+          I would not normally choose a non-relational database for this type of architecture. Carriers, loads
+          and tracking events are relational data, and DynamoDB has no joins or foreign keys, so the MCP server
+          combines several small reads in Java instead. For a production system like this, I would use a
+          relational database.
+        </p>
       </section>
 
       <section className="card">
