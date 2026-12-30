@@ -101,7 +101,7 @@ export default function TransportationAssistant() {
           Ask about a <strong>synthetic freight network</strong> of 50 carriers and 2,000 loads. A Spring
           Boot <strong>orchestrator</strong> gives an OpenAI model the tools it discovers on a{' '}
           <strong>Model Context Protocol</strong> server; the model decides which tools to call, the
-          orchestrator runs them against PostgreSQL through MCP, and the model answers from the results.
+          orchestrator runs them against DynamoDB through MCP, and the model answers from the results.
         </p>
       </header>
 
